@@ -42,19 +42,35 @@ Open a fresh session to load the installed skills. Both clients should report ve
 
 ## Manual upgrades
 
-To change the pinned version or migrate an existing marketplace of the same name, keep a copy of the current source and record its tag or directory. Verify the new tag, then replace the marketplace registration in each client you use. Removing this marketplace in Claude Code also uninstalls its plugin, so complete the install step again.
+Both apps are pinned to a release tag in this fork. An upstream release becomes available on your Mac after you build a filtered edition, publish a new tag in this repository, and point each app at that tag.
 
-```sh
-codex plugin marketplace remove superpowers-local
-# Repeat the Codex add and install commands above with the selected tag.
-```
+### Prepare the upstream release
 
-```sh
-claude plugin marketplace remove superpowers-local --scope user
-# Repeat the Claude Code add and install commands above with the selected tag.
-```
+1. Choose the latest stable tag from the [upstream releases](https://github.com/obra/superpowers/releases). Check out that tag in a separate directory. Use the [reproduction commands](#reproduce-or-maintain-the-packages) below, substituting the new upstream tag in the clone command.
+2. Run `git apply --check` before applying `customizations.patch`. If it reports a conflict, port the affected edits to the new upstream checkout and regenerate the patch from that tag. Check that it applies cleanly to a fresh checkout before building.
+3. Review changes to the retained skills, their templates, and the startup instructions. For example, a plan should allow execution in the current session, a review should work directly on the diff, and debugging should allow a suitable check without requiring test-first development.
 
-To restore a previous release, register its tag again and reinstall. A previous local source can also be registered by directory.
+### Build and publish the filtered edition
+
+1. In `build.py`, `skills` lists the nine directories copied into each package. The build stops if the upstream inventory differs from `skills` plus `excluded`. Review additions, removals, and renames individually. Keep the nine approved names as the selection and classify any new, unapproved skills under `excluded`. If an approved skill was removed or renamed, resolve that change before publishing. See the [included and excluded skills](#skills).
+2. Set `version` in `build.py` to a fresh personal version, for example `X.Y.Z-local.1` for upstream `vX.Y.Z`. Run the build against the patched checkout with an empty output directory. Review the generated changes, then replace the fork’s `plugins/` tree and both marketplace manifests with the staged output.
+3. Compare the **exact skill names** in each generated `skills/` directory with the Included column. Confirm both hosts package the same skill contents and the same version. Rebuild once from the recorded upstream tag and saved patch, then use the comparison commands below to verify the result against the updated fork.
+4. Commit the verified packages, manifests, builder, patch, and updated README version references to `main`. Tag that commit with the new personal version, such as `vX.Y.Z-local.1`, and push the commit and tag to this fork. Verify a fresh checkout of the published tag against the staged packages before switching either app.
+
+### Switch the Mac to the new tag
+
+Record the current personal tag so you can roll back. If migrating from a local directory, keep a copy of that source. Update one app at a time.
+
+- **Codex.** Run `codex plugin marketplace remove superpowers-local`. Follow the [Codex installation commands](#codex), supplying the new personal tag to `--ref`.
+- **Claude Code.** Run `claude plugin marketplace remove superpowers-local --scope user`. This also uninstalls its plugin. Follow the [Claude Code installation commands](#claude-code), replacing the tag after `#` in the quoted Git URL and running the install step again.
+
+Check that each plugin manager reports the new version as enabled. In a fresh session of each app, compare the nine names under `superpowers` with the [skills table](#skills). Verify that the Claude Code startup hook loads the customized introduction.
+
+**Rollback.** Repeat the registration and installation steps with the previous personal tag. If the previous source was a local directory, register that directory again and reinstall the plugin.
+
+### Reusable upgrade request
+
+> Update `AIchemist87/superpowers-local` to the latest stable upstream release. Preserve the nine included skills, the six exclusions, and the local workflow changes. Verify both packages, publish a new tag, and pin Codex and Claude Code on my Mac to that tag.
 
 ## Reproduce or maintain the packages
 
@@ -71,7 +87,5 @@ diff -r "$edition_root/plugins" "$build_dir/result/plugins"
 diff "$edition_root/.agents/plugins/marketplace.json" "$build_dir/result/.agents/plugins/marketplace.json"
 diff "$edition_root/.claude-plugin/marketplace.json" "$build_dir/result/.claude-plugin/marketplace.json"
 ```
-
-For a new upstream release, reconcile `customizations.patch` against that release, review its skill inventory and retained workflow instructions, and update the package version in `build.py`. Rebuild, verify the packages in both hosts, commit the updated packages and manifests, and publish a new tag. Existing tag pins continue to identify their original releases.
 
 Distributed under the [MIT License](LICENSE). Copyright © 2025 Jesse Vincent.
