@@ -40,6 +40,20 @@ claude plugin list --json
 
 Open a fresh session to load the installed skills. Both clients should report version `7.0.2-local.2` and show nine skills under the `superpowers` namespace.
 
+## One-command update on macOS
+
+Run the updater from a checkout of this fork.
+
+```sh
+./update-superpowers
+```
+
+The command uses Python 3.11+, Git, and an authenticated `gh` CLI with push access to this fork. It finds Codex and Claude Code on your shell path or in their installed Mac app bundles. To run it from any directory, copy the executable to `~/.local/bin/update-superpowers` and invoke it by that path.
+
+The updater reads the latest stable upstream release and this fork’s `main` in a temporary directory. For a newer release it applies the saved patch, builds both packages, checks the nine skill names and contents, and validates the Claude Code manifests. An inventory change, patch conflict, or detected reference to an excluded workflow stops publication for review. For a compatible release it pushes the commit and a new personal tag together, verifies a fresh checkout of that tag, then switches both clients. Open a new session in each app to load the update.
+
+Use `./update-superpowers --check` to preview a candidate or check the installed packages. Rerunning the normal command verifies the latest published edition and repairs a client that missed it. If a client switch fails, the updater attempts to restore the previous tag for each client it touched. The published tag remains available for a retry. See [Manual upgrades](#manual-upgrades) to resolve upstream changes or roll back.
+
 ## Manual upgrades
 
 Both apps are pinned to a release tag in this fork. An upstream release becomes available on your Mac after you build a filtered edition, publish a new tag in this repository, and point each app at that tag.
@@ -53,7 +67,7 @@ Both apps are pinned to a release tag in this fork. An upstream release becomes 
 ### Build and publish the filtered edition
 
 1. In `build.py`, `skills` lists the nine directories copied into each package. The build stops if the upstream inventory differs from `skills` plus `excluded`. Review additions, removals, and renames individually. Keep the nine approved names as the selection and classify any new, unapproved skills under `excluded`. If an approved skill was removed or renamed, resolve that change before publishing. See the [included and excluded skills](#skills).
-2. Set `version` in `build.py` to a fresh personal version, for example `X.Y.Z-local.1` for upstream `vX.Y.Z`. Run the build against the patched checkout with an empty output directory. Review the generated changes, then replace the fork’s `plugins/` tree and both marketplace manifests with the staged output.
+2. Pass the new personal version as the third argument to `build.py`, for example `python3 build.py "$build_dir/upstream" "$build_dir/result" X.Y.Z-local.1` for upstream `vX.Y.Z`. Use an empty output directory. Review the generated changes, then replace the fork’s `plugins/` tree and both marketplace manifests with the staged output.
 3. Compare the **exact skill names** in each generated `skills/` directory with the Included column. Confirm both hosts package the same skill contents and the same version. Rebuild once from the recorded upstream tag and saved patch, then use the comparison commands below to verify the result against the updated fork.
 4. Commit the verified packages, manifests, builder, patch, and updated README version references to `main`. Tag that commit with the new personal version, such as `vX.Y.Z-local.1`, and push the commit and tag to this fork. Verify a fresh checkout of the published tag against the staged packages before switching either app.
 

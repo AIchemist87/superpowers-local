@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Publish the latest compatible filtered Superpowers release and pin both Mac clients."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
+
+try:
+    import tomllib
+except ImportError:
+    sys.exit("Run this updater with Python 3.11 or newer.")
+
+MARKET = "superpowers-local"
+PLUGIN = "superpowers@" + MARKET
+FORK = "https://github.com/AIchemist87/superpowers-local.git"
+UPSTREAM = "https://github.com/obra/superpowers.git"
+VERSION = r"(\d+)\.(\d+)\.(\d+)"
+GENERATED = ("plugins", ".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json")
+WORKFLOW = re.compile(
+    r"\bgit worktree add\b|\b(?:dispatch|spawn|launch)\b.{0,45}\b(?:subagents?|parallel agents?)\b"
+    r"|\b(?:write|create|add)\b.{0,25}\bfailing test\b.{0,20}\b(?:first|before)\b", re.I
+)
+
+
+def run(*args, cwd=None):
+    return subprocess.check_output(args, cwd=cwd, text=True).strip()
+
+
+def git(directory, *args):
+    return run("git", *args, cwd=directory)
+
+
+def data(path):
+    return json.loads(path.read_text())
+
+
+def files(root, claude_cache=False):
+    if not root.is_dir():
+        raise ValueError(f"Missing package directory: {root}")
+    result = {}
+    for path in root.rglob("*"):
+        key = path.relative_to(root)
+        if claude_cache and key.parts[0] == ".in_use":
+            continue
+        if path.is_symlink():
+            raise ValueError(f"Unexpected symlink in package: {key}")
+        if path.is_file():
+            result[key] = (hashlib.sha256(path.read_bytes()).digest(), path.stat().st_mode & 0o111)
+    return result
+
+
+def package(root, host):
+    return root / "plugins" / host / "superpowers"
+
+
+def audit(root, builder, previous=None):
+    approved, excluded = set(builder["skills"]), set(builder["excluded"])
+    if len(approved) != 9 or len(excluded) < 6 or approved & excluded:
+        raise ValueError("Review the nine-skill allowlist and exclusions in build.py.")
+    for host in ("codex", "claude"):
+        plugin = package(root, host)
+        manifest = data(plugin / f".{host}-plugin/plugin.json")
+        if manifest.get("name") != "superpowers" or manifest.get("skills", "./skills/") not in ("./skills", "./skills/"):
+            raise ValueError(f"Review the plugin name and skill directory in the {host} manifest.")
+        skills = plugin / "skills"
+        docs = {p.relative_to(skills).as_posix() for p in skills.rglob("SKILL.md")}
+        if docs != {f"{name}/SKILL.md" for name in approved}:
+            raise ValueError(f"Unexpected skill inventory in {host}.")
+        for name in approved:
+            skill = (skills / name / "SKILL.md").read_text()
+            if not re.match(r"\A---\r?\n", skill) or not re.search(
+                rf"^name:\s*['\"]?{re.escape(name)}['\"]?\s*$", skill.split("---", 2)[1], re.M
+            ):
+                raise ValueError(f"Unexpected skill name in {host}/{name}.")
+        for path in skills.rglob("*.md"):
+            text = path.read_text()
+            if any(name in text for name in excluded):
+                raise ValueError(f"Review a reference to an excluded skill in {path.relative_to(root)}.")
+            if previous is not None:
+                prior = previous / path.relative_to(root)
+                old_lines = set(prior.read_text().splitlines()) if prior.is_file() else set()
+                if any(WORKFLOW.search(line) for line in set(text.splitlines()) - old_lines):
+                    raise ValueError(f"Review a new workflow instruction in {path.relative_to(root)}.")
+    if files(package(root, "claude") / "skills") != files(package(root, "codex") / "skills"):
+        raise ValueError("The two packages contain different skill files.")
+
+
+def update_docs(repo, old, new, sha):
+    path = repo / "README.md"
+    text = path.read_text()
+    old_base, new_base = old.split("-")[0], new.split("-")[0]
+    text = re.sub(r"(?<![\w.])v" + re.escape(old_base) + r"(?![\w.-])", "v" + new_base, text)
+    text = text.replace(old, new)
+    text, count = re.subn(r"(based on upstream `v[\d.]+` at commit `)[0-9a-f]{40}(`)",
+                          lambda m: m[1] + sha + m[2], text)
+    if count != 1:
+        raise ValueError("Review the upstream revision recorded in README.md.")
+    path.write_text(text)
+
+
+def prepare(repo, scratch, builder, stable, old):
+    old_base = old.split("-local.")[0]
+    if not re.fullmatch(VERSION + r"-local\.\d+", old) or not re.fullmatch("v" + VERSION, stable):
+        raise ValueError(f"Unexpected version format: {old}, {stable}")
+    current = tuple(map(int, old_base.split(".")))
+    latest = tuple(map(int, stable[1:].split(".")))
+    if latest < current:
+        raise ValueError(f"Upstream {stable} is older than the current edition {old}.")
+    if latest == current:
+        return old
+
+    source = scratch / "upstream"
+    run("git", "clone", "-q", "--depth", "1", "--branch", stable, UPSTREAM, source)
+    patch = repo / "customizations.patch"
+    try:
+        git(source, "apply", "--check", patch)
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"Port customizations.patch to {stable} using the manual upgrade instructions in README.md.") from exc
+    git(source, "apply", "--index", patch)
+    new = stable[1:] + "-local.1"
+    staged = scratch / "candidate"
+    builder["build"](source, staged, new)
+    audit(staged, builder, previous=repo)
+    for rel in GENERATED:
+        dest = repo / rel
+        if dest.is_dir():
+            shutil.rmtree(dest)  # Only the updater's disposable clone.
+        (staged / rel).replace(dest)
+    patch.write_bytes(subprocess.check_output(["git", "diff", "--cached", "--binary", "--no-ext-diff", "HEAD"], cwd=source))
+    update_docs(repo, old, new, git(source, "rev-parse", "HEAD"))
+    return new
+
+
+def publish(repo, tag):
+    actor = json.loads(run("gh", "api", "user"))
+    identity = ["-c", "user.name=" + actor["login"], "-c",
+                f"user.email={actor['id']}+{actor['login']}@users.noreply.github.com"]
+    git(repo, "add", "--", *GENERATED, "customizations.patch", "README.md")
+    git(repo, *identity, "commit", "-qm", f"Build filtered Superpowers {tag}")
+    git(repo, *identity, "tag", "-a", tag, "-m", f"Filtered release {tag}")
+    git(repo, "-c", "credential.helper=", "-c", "credential.https://github.com.helper=!gh auth git-credential",
+        "push", "--atomic", "origin", "HEAD:refs/heads/main", f"refs/tags/{tag}:refs/tags/{tag}")
+    print(f"Published {tag}.", flush=True)
+
+
+def executables():
+    support = Path.home() / "Library/Application Support/Claude/claude-code"
+    paths = list(support.glob("*/*/claude.app/Contents/MacOS/claude")) + list(support.glob("*/claude.app/Contents/MacOS/claude"))
+    paths.sort(key=lambda p: tuple(map(int, re.findall(r"\d+", p.relative_to(support).parts[0]))), reverse=True)
+    bundled = [Path("/Applications/Codex.app/Contents/Resources/codex"),
+               Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex")]
+    result = {}
+    for name, candidates in (("codex", bundled), ("claude", paths)):
+        cli = shutil.which(name) or next((str(p) for p in candidates if p.is_file() and os.access(p, os.X_OK)), None)
+        if not cli:
+            raise ValueError(f"Could not locate {name} on this Mac.")
+        result[name] = cli
+    return result
+
+
+class Client:
+    def __init__(self, name, executable):
+        self.name = name
+        self.cli = executable
+        self.codex = name == "codex"
+        env = "CODEX_HOME" if self.codex else "CLAUDE_CONFIG_DIR"
+        self.root = Path(os.environ.get(env) or Path.home() / ("." + name)).expanduser()
+        self.scope = [] if self.codex else ["--scope", "user"]
+
+    def pin(self):
+        if self.codex:
+            path = self.root / "config.toml"
+            src = tomllib.loads(path.read_text()).get("marketplaces", {}).get(MARKET) if path.exists() else None
+            url = src.get("source") if src else None
+        else:
+            path = self.root / "plugins/known_marketplaces.json"
+            src = data(path).get(MARKET, {}).get("source") if path.exists() else None
+            url = src.get("url") if src else None
+        if src is None:
+            return None
+        if url != FORK or not re.fullmatch("v" + VERSION + r"-local\.\d+", src.get("ref") or ""):
+            raise ValueError(f"Unexpected {self.name} marketplace source. Inspect {path} before changing it.")
+        return src["ref"]
+
+    def installed(self):
+        args = ["plugin", "list", "--json"]
+        if self.codex:
+            args += ["--marketplace", MARKET]
+        rows = json.loads(run(self.cli, *args))
+        if self.codex:
+            rows = rows["installed"]
+        return next((r for r in rows if r.get("pluginId", r.get("id")) == PLUGIN
+                     and r.get("scope", "user") == "user"), {})
+
+    def matches(self, tag, release):
+        if self.pin() != tag:
+            return False
+        item = self.installed()
+        if not item.get("enabled") or item.get("version") != tag[1:]:
+            return False
+        cache = Path(item.get("installPath") or self.root / "plugins/cache" / MARKET / "superpowers" / tag[1:])
+        if not cache.is_dir():
+            return False
+        return files(cache, claude_cache=not self.codex) == files(package(release, self.name))
+
+    def install(self, tag):
+        if self.pin() is not None:
+            run(self.cli, "plugin", "marketplace", "remove", MARKET, *self.scope)
+        if tag is None:
+            return
+        source = [FORK, "--ref", tag] if self.codex else [FORK + "#" + tag]
+        run(self.cli, "plugin", "marketplace", "add", *source, *self.scope)
+        run(self.cli, "plugin", "add" if self.codex else "install", PLUGIN, *self.scope)
+
+
+def switch(clients, tag, release):
+    attempted = []
+    try:
+        for client in clients:
+            if client.matches(tag, release):
+                continue
+            attempted.append((client, client.pin()))
+            client.install(tag)
+            if not client.matches(tag, release):
+                raise ValueError(f"{client.name} failed verification after installation.")
+    except (Exception, KeyboardInterrupt):
+        for client, prior in reversed(attempted):
+            try:
+                client.install(prior)
+            except Exception as exc:
+                print(f"Rollback failed for {client.name} ({prior}): {exc}. Rerun the updater to repair.", file=sys.stderr)
+        raise
+
+
+def update(scratch, check):
+    repo = scratch / "edition"
+    run("git", "clone", "-q", "--single-branch", "--branch", "main", FORK, repo)
+    stable = run("gh", "api", "repos/obra/superpowers/releases/latest", "--jq", ".tag_name")
+    builder = runpy.run_path(str(repo / "build.py"))
+    old = data(package(repo, "codex") / ".codex-plugin/plugin.json")["version"]
+    audit(repo, builder)
+    print(f"Checking upstream {stable} against the fork’s {old}.", flush=True)
+    new = prepare(repo, scratch, builder, stable, old)
+    for host in ("codex", "claude"):
+        manifest = package(repo, host) / f".{host}-plugin/plugin.json"
+        if data(manifest)["version"] != new:
+            raise ValueError(f"Inconsistent {host} package version.")
+    tag = "v" + new
+    clients = [Client(n, exe) for n, exe in executables().items()]
+    for client in clients:
+        client.pin()  # Detect source collisions before publishing or changing either client.
+    run(clients[1].cli, "plugin", "validate", str(repo))
+    run(clients[1].cli, "plugin", "validate", str(package(repo, "claude")))
+    if new != old and check:
+        print(f"Verified candidate {tag} for upstream {stable}.")
+        return
+    if new != old:
+        publish(repo, tag)
+    release = scratch / "tag"
+    run("git", "clone", "-q", "--depth", "1", "--branch", tag, FORK, release)
+    for rel in GENERATED:
+        a, b = repo / rel, release / rel
+        same = files(a) == files(b) if a.is_dir() else a.read_bytes() == b.read_bytes()
+        if not same:
+            raise ValueError(f"Published tag {tag} differs from the expected {rel}.")
+    if check:
+        for client in clients:
+            print(f"{client.name}: " + ("verified" if client.matches(tag, release) else "update needed"))
+    else:
+        switch(clients, tag, release)
+        print(f"Both Codex and Claude Code verified at {tag} with nine skills.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Check or build the candidate without publishing or switching clients.")
+    args = parser.parse_args()
+    lock_dir = Path.home() / "Library/Caches/superpowers-local"
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    with (lock_dir / "update.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            sys.exit("Another Superpowers update is running.")
+        with tempfile.TemporaryDirectory(prefix="superpowers-update-") as tmp:
+            update(Path(tmp), args.check)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"Superpowers update failed: {exc}")
