@@ -38,6 +38,12 @@ def git(directory, *args):
     return run("git", *args, cwd=directory)
 
 
+def checkout_tag(url, tag, destination):
+    run("git", "init", "-q", destination)
+    git(destination, "fetch", "-q", "--depth=1", url, f"refs/tags/{tag}")
+    git(destination, "checkout", "-q", "--detach", "FETCH_HEAD^{commit}")
+
+
 def data(path):
     return json.loads(path.read_text())
 
@@ -118,7 +124,7 @@ def prepare(repo, scratch, builder, stable, old):
         return old
 
     source = scratch / "upstream"
-    run("git", "clone", "-q", "--depth", "1", "--branch", stable, UPSTREAM, source)
+    checkout_tag(UPSTREAM, stable, source)
     patch = repo / "customizations.patch"
     try:
         git(source, "apply", "--check", patch)
@@ -265,7 +271,7 @@ def update(scratch, check):
     if new != old:
         publish(repo, tag)
     release = scratch / "tag"
-    run("git", "clone", "-q", "--depth", "1", "--branch", tag, FORK, release)
+    checkout_tag(FORK, tag, release)
     for rel in GENERATED:
         a, b = repo / rel, release / rel
         same = files(a) == files(b) if a.is_dir() else a.read_bytes() == b.read_bytes()
