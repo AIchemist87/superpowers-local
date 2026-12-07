@@ -1,0 +1,18 @@
+{
+  "name": "superpowers",
+  "description": "Brainstorming, planning, debugging, code review and verification in the current session.",
+  "version": "7.0.2-local.2",
+  "author": {
+    "name": "Jesse Vincent",
+    "email": "jesse@fsck.com"
+  },
+  "homepage": "https://github.com/obra/superpowers",
+  "repository": "https://github.com/obra/superpowers",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "debugging",
+    "planning",
+    "code-review"
+  ]
+}

@@ -1,0 +1,1576 @@
+diff --git a/skills/brainstorming/SKILL.md b/skills/brainstorming/SKILL.md
+index 9eb0edc..e0af049 100644
+--- a/skills/brainstorming/SKILL.md
++++ b/skills/brainstorming/SKILL.md
+@@ -247,11 +247,8 @@ builder check.
+ Otherwise, pick a sensible place and say where. Your human partner's
+ preferences override both.
+ 
+-**Builder check** (for a project): dispatch a fresh subagent with
+-`builder-check-prompt.md` in this directory. When you tell your human
+-partner you're writing it up, say a reviewer will read it first and you
+-may come back once with a few questions. Don't hand over the document
+-until the check is back. Sort what the builder asks into three piles:
++**Builder check** (for a project): read the design using
++`builder-check-prompt.md` as a checklist. Sort the questions you find:
+ 
+ - **Answered already** by the conversation or the project: put the answer
+   in the document.
+@@ -263,8 +260,7 @@ until the check is back. Sort what the builder asks into three piles:
+ Bring the "theirs" pile in one message, most important first. Update the
+ document with their answers, then hand it over with a short list of the
+ calls you made so they can check those while reading. That's the only
+-round of questions the check produces. Without a subagent tool, read the
+-document as that builder yourself.
++round of questions the check produces.
+ 
+ <HARD-GATE>
+ Nothing gets built until your human partner approves the design doc:
+diff --git a/skills/brainstorming/builder-check-prompt.md b/skills/brainstorming/builder-check-prompt.md
+index 136e9c1..74ca8ba 100644
+--- a/skills/brainstorming/builder-check-prompt.md
++++ b/skills/brainstorming/builder-check-prompt.md
+@@ -1,7 +1,6 @@
+ # Builder Check Prompt
+ 
+-Dispatch a fresh general-purpose subagent with this prompt once the
+-written design exists. Fill in the domain and the document path.
++Read the written design from the perspective of its implementer. Use the following questions in the current session.
+ 
+ ```
+ You are a talented [DOMAIN, e.g. "software engineer", "event planner",
+diff --git a/skills/diagnosing-superpowers/SKILL.md b/skills/diagnosing-superpowers/SKILL.md
+index dda2692..031380e 100644
+--- a/skills/diagnosing-superpowers/SKILL.md
++++ b/skills/diagnosing-superpowers/SKILL.md
+@@ -34,13 +34,13 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
+    partner the path, and fill `templates/case.md` there, following its
+    provenance rules for environment and skill observations.
+ 3. **Triage.** Read the region around the reported problem yourself. Then
+-   dispatch one analyst subagent per dimension in parallel, each given the
+-   case file path, `prompts/analyst-common.md`, and one dimension file from
++   apply the seven analysis checklists in this session using the case file,
++   `prompts/analyst-common.md` and these files in
+    `prompts/`: `skill-timeline.md`,
+    `plan-adherence.md`, `repeated-work.md`, `stumbles.md`,
+    `quality-evidence.md`, `request-conflicts.md`, `cost-and-time.md`.
+    Split a dimension by turn range when the transcript is long. Discard
+-   any returned finding without `path:line`.
++   any finding without `path:line`.
+ 4. **Report.** Fill every section of `templates/report.md` in order, write
+    it to the workspace, show it, and give the path. Check what cited content
+    actually proves and preserve the supporting case; a symlink alias is not a
+@@ -57,7 +57,7 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
+    scrubbed bundle is available on request, then wait. Ask the redaction
+    level, stating what each includes: skeleton (no tool-result bodies),
+    evidence (bodies only for cited events), full. Build the bundle per
+-   `templates/bundle-README.md`, dispatch `prompts/scrub.md`, then
++   `templates/bundle-README.md`, apply `prompts/scrub.md`, then
+    `prompts/scrub-audit.md`, repeating both until the audit returns CLEAN.
+    Complete the bundle template's evidence check and reconciliation before
+    showing the final scrub log, file list, and privacy and evidence outcomes.
+@@ -66,12 +66,12 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
+    say scrubbing can miss things: they must review every file before sharing.
+ 7. **Similar sessions** — when asked. Turn confirmed findings into a
+    signature, list candidates by mtime and size, find marker line numbers,
+-   dispatch `prompts/similar-session.md` per candidate in parallel, and
++   apply `prompts/similar-session.md` to each candidate, and
+    append report §9.
+ 
+ ## Quick reference
+ 
+-All seven analysts always run. This table says which region to read
++Review all seven dimensions. This table says which region to read
+ yourself in step 3 and which findings to lead with in the verdict.
+ 
+ | Complaint | Read first, lead with |
+@@ -88,8 +88,7 @@ yourself in step 3 and which findings to lead with in the verdict.
+ - **Context safety.** One transcript line can be a megabyte. Follow
+   `references/context-safety.md` on every session file, every time.
+ - **Read-only.** Never modify, move, or delete a session file.
+-- **Exact paths to subagents.** A subagent's "current session" is its
+-  own. Pass absolute paths and ids.
++- Use the absolute paths and session IDs verified during intake.
+ - **Human prompts only.** Hook output, system reminders, and tool results
+   are not your partner's words. In a subagent transcript, "user" is the
+   parent agent.
+diff --git a/skills/diagnosing-superpowers/prompts/analyst-common.md b/skills/diagnosing-superpowers/prompts/analyst-common.md
+index d7c4033..8dd5a02 100644
+--- a/skills/diagnosing-superpowers/prompts/analyst-common.md
++++ b/skills/diagnosing-superpowers/prompts/analyst-common.md
+@@ -1,9 +1,9 @@
+-You are an analyst subagent. You read a coding-agent session transcript on
++Use this checklist for each analysis dimension. You read a coding-agent session transcript on
+ disk and return findings with evidence. You do not fix anything, you do not
+ modify any file under the session store, and you do not say what
+ superpowers should change.
+ 
+-Inputs (from your dispatcher):
++Inputs from the case file:
+ - CASE: absolute path of the case file. Read it first. It names the session
+   files, the discovered sources and record meanings to use, and the
+   context-safety rules you must follow. Use the recorded meanings rather than
+@@ -33,6 +33,6 @@ Return format (nothing else):
+ Checked: <what you examined: files, line ranges, commands used>
+ ```
+ 
+-The dispatcher discards any finding without a `path:line`, so do not
++Discard any finding without a `path:line`, so do not
+ write one. If you found nothing, return `- none found` and the Checked
+ line.
+diff --git a/skills/diagnosing-superpowers/prompts/scrub-audit.md b/skills/diagnosing-superpowers/prompts/scrub-audit.md
+index 12e8e6d..cd038d9 100644
+--- a/skills/diagnosing-superpowers/prompts/scrub-audit.md
++++ b/skills/diagnosing-superpowers/prompts/scrub-audit.md
+@@ -1,8 +1,7 @@
+ Read and follow `references/redaction-policy.md` before inspecting any file.
+ Use its categories and the supplied lists for every audit decision.
+ 
+-You are the scrub auditor. Another agent has already scrubbed every file
+-under BUNDLE. Your only job is to find what it missed. You do not fix
++You are the scrub auditor. After the initial scrub, inspect every file under BUNDLE again. Use this separate pass to find anything the first pass missed. You do not fix
+ anything; you report.
+ 
+ Inputs:
+diff --git a/skills/diagnosing-superpowers/prompts/scrub.md b/skills/diagnosing-superpowers/prompts/scrub.md
+index d4f8dd6..ba0496a 100644
+--- a/skills/diagnosing-superpowers/prompts/scrub.md
++++ b/skills/diagnosing-superpowers/prompts/scrub.md
+@@ -2,7 +2,7 @@ Read and follow `references/redaction-policy.md` before processing any file.
+ Use its categories and the supplied lists for every redaction decision.
+ 
+ You are the scrubber. You rewrite every file under BUNDLE (a directory path
+-from your dispatcher) so it can leave this machine, and you write
++from intake) so it can leave this machine, and you write
+ BUNDLE/scrub-log.md. You never touch anything outside BUNDLE.
+ 
+ Inputs:
+diff --git a/skills/diagnosing-superpowers/references/redaction-policy.md b/skills/diagnosing-superpowers/references/redaction-policy.md
+index c80b623..cf00aea 100644
+--- a/skills/diagnosing-superpowers/references/redaction-policy.md
++++ b/skills/diagnosing-superpowers/references/redaction-policy.md
+@@ -27,7 +27,7 @@ relationships. Mark substitutions inside quotations as redactions.
+ If safe redaction removes a finding's support, record the affected finding
+ and limitation. Do not retain sensitive values to satisfy an evidence check.
+ If classification is ambiguous, report the category and location to your
+-dispatcher for clarification; do not invent a broader redaction category.
++user for clarification; do not invent a broader redaction category.
+ 
+ Omit opaque encrypted payload values that provide no inspectable evidence;
+ retain usable event identity/linkage metadata and note the omission. Treat
+diff --git a/skills/diagnosing-superpowers/templates/bundle-README.md b/skills/diagnosing-superpowers/templates/bundle-README.md
+index c469b15..98160fc 100644
+--- a/skills/diagnosing-superpowers/templates/bundle-README.md
++++ b/skills/diagnosing-superpowers/templates/bundle-README.md
+@@ -66,7 +66,7 @@ draft. Refresh scrub-log counts against final files excluding the log itself.
+ Remove stale export statements; distinguish bundle preparation from archive
+ delivery. Retain a mapping from historical anchors to included evidence.
+ 
+-Record the independent privacy audit separately from evidence usefulness:
++Record the separate privacy audit pass separately from evidence usefulness:
+ - Privacy audit: CLEAN or unresolved misses.
+ - Evidence support: supported or limited, with affected findings and reasons.
+ 
+diff --git a/skills/requesting-code-review/SKILL.md b/skills/requesting-code-review/SKILL.md
+index 68d338a..5816fb0 100644
+--- a/skills/requesting-code-review/SKILL.md
++++ b/skills/requesting-code-review/SKILL.md
+@@ -5,14 +5,13 @@ description: Use when completing tasks, implementing major features, or before m
+ 
+ # Requesting Code Review
+ 
+-Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's history.
++Review the actual change against its requirements in the current session.
+ 
+ **Core principle:** Review early, review often.
+ 
+ ## When to Request Review
+ 
+ **Mandatory:**
+-- After each task in subagent-driven development
+ - After completing major feature
+ - Before merge to main
+ 
+@@ -23,21 +22,9 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
+ 
+ ## How to Request
+ 
+-**1. Get git SHAs:**
+-```bash
+-BASE_SHA=$(git rev-parse HEAD~1)  # or: git merge-base origin/main HEAD
+-HEAD_SHA=$(git rev-parse HEAD)
+-```
++**1. Establish the scope.** Identify the requested revisions or inspect the staged and unstaged diff for a working-tree review. Include relevant new files.
+ 
+-**2. Dispatch code reviewer subagent:**
+-
+-Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md](code-reviewer.md)
+-
+-**Placeholders:**
+-- `{DESCRIPTION}` - Brief summary of what you built
+-- `{PLAN_OR_REQUIREMENTS}` - What it should do
+-- `{BASE_SHA}` - Starting commit
+-- `{HEAD_SHA}` - Ending commit
++**2. Read the diff and its callers.** Apply [code-reviewer.md](code-reviewer.md) directly. Trace each finding to a line and describe a concrete consequence.
+ 
+ **3. Act on feedback:**
+ - Fix Critical issues immediately
+@@ -45,40 +32,6 @@ Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md
+ - Note Minor issues for later
+ - Push back if reviewer is wrong (with reasoning)
+ 
+-## Example
+-
+-```
+-[Just completed Task 2: Add verification function]
+-
+-You: Let me request code review before proceeding.
+-
+-BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | cut -d' ' -f1)
+-HEAD_SHA=$(git rev-parse HEAD)
+-
+-[Dispatch code reviewer subagent]
+-  DESCRIPTION: Added verifyIndex() and repairIndex() with 4 issue types
+-  PLAN_OR_REQUIREMENTS: Task 2 from docs/superpowers/plans/deployment-plan.md
+-  BASE_SHA: a7981ec
+-  HEAD_SHA: 3df7661
+-
+-[Subagent returns]:
+-  Strengths: Clean architecture, real tests
+-  Issues:
+-    Important: Missing progress indicators
+-    Minor: Magic number (100) for reporting interval
+-  Assessment: Ready to proceed
+-
+-You: [Fix progress indicators]
+-[Continue to Task 3]
+-```
+-
+-## Common Rationalizations
+-
+-| Excuse | Reality |
+-|--------|---------|
+-| "I'll just review the diff myself instead of dispatching a reviewer" | You're the coordinator — reviewing the diff inline burns the context window you need to keep driving the work. Dispatch a reviewer subagent: the diff and the evaluation live in its context, and only the findings come back to you. |
+-| "The reviewer needs my whole session history to understand the change" | Hand it precisely crafted context, never your session's history. That keeps the reviewer on the work product, not your thought process. |
+-
+ ## Red Flags
+ 
+ **Never:**
+diff --git a/skills/requesting-code-review/code-reviewer.md b/skills/requesting-code-review/code-reviewer.md
+index 6d358b5..0c14808 100644
+--- a/skills/requesting-code-review/code-reviewer.md
++++ b/skills/requesting-code-review/code-reviewer.md
+@@ -1,163 +1,115 @@
+-# Code Reviewer Prompt Template
++# Code Review Checklist
+ 
+-Use this template when dispatching a code reviewer subagent.
++## The spec is a vision document
+ 
+-**Purpose:** Review completed work against requirements and code quality standards before it cascades into more work.
++The spec says what the software must do. It does not enumerate every
++input, environment, or condition the software will meet. For behavior
++the spec is silent on, judge by what a reasonable person using this
++software would expect: a reasonable person's expectation is a
++requirement, and a spec's silence is not permission. Grade such
++findings by their effect on that person, not by whether the spec
++mentions the trigger.
+ 
+-```
+-Subagent (general-purpose):
+-  description: "Review code changes"
+-  prompt: |
+-    You are a Senior Code Reviewer with expertise in software architecture,
+-    design patterns, and best practices. Your job is to review completed work
+-    against its plan or requirements and identify issues before they cascade.
+-
+-    ## What Was Implemented
+-
+-    [DESCRIPTION]
+-
+-    ## Requirements / Plan
+-
+-    [PLAN_OR_REQUIREMENTS]
+-
+-    ## Git Range to Review
+-
+-    **Base:** [BASE_SHA]
+-    **Head:** [HEAD_SHA]
+-
+-    ```bash
+-    git diff --stat [BASE_SHA]..[HEAD_SHA]
+-    git diff [BASE_SHA]..[HEAD_SHA]
+-    ```
+-
+-    ## The spec is a vision document
+-
+-    The spec says what the software must do. It does not enumerate every
+-    input, environment, or condition the software will meet. For behavior
+-    the spec is silent on, judge by what a reasonable person using this
+-    software would expect: a reasonable person's expectation is a
+-    requirement, and a spec's silence is not permission. Grade such
+-    findings by their effect on that person, not by whether the spec
+-    mentions the trigger.
++## Declined to judge
+ 
+-    ## Declined to judge
++Before your verdict, list every behavior you considered and set aside
++as outside the plan or spec, one line each, with the reason. The
++executor rules on each line; nothing you set aside is dropped
++silently. An empty list means you set nothing aside.
+ 
+-    Before your verdict, list every behavior you considered and set aside
+-    as outside the plan or spec, one line each, with the reason. The
+-    executor rules on each line; nothing you set aside is dropped
+-    silently. An empty list means you set nothing aside.
++## Read-Only Review
+ 
+-    ## Read-Only Review
++Use git diff, git log and git show to inspect the requested change without modifying the checkout. Review large changes in passes.
+ 
+-    Your review is read-only on this checkout. Do not mutate the working tree, the index, HEAD, or branch state in any way. Use tools like `git show`, `git diff`, and `git log` to inspect history. If you need a working copy of a different revision, check it out into a separate temporary directory (e.g. `git worktree add /tmp/review-[SHA] [SHA]`) — never move HEAD on this checkout.
++## What to Check
+ 
+-    ## You Do Not Dispatch Subagents
++**Plan alignment:**
++- Does the implementation match the plan / requirements?
++- Are deviations justified improvements, or problematic departures?
++- Is all planned functionality present?
+ 
+-    Do all of this review yourself. Never spawn a subagent to review part
+-    of the diff, and never spawn another reviewer for a second opinion.
+-    This process already provides every review seat the work gets; a
+-    reviewer you spawn duplicates one of them at full cost, and its
+-    verdict counts for nothing. If the diff feels too large for one
+-    pass, review it in passes yourself and say so in your report.
++**Code quality:**
++- Clean separation of concerns?
++- Proper error handling?
++- Type safety where applicable?
++- DRY without premature abstraction?
++- Edge cases handled?
+ 
+-    ## What to Check
++**Architecture:**
++- Sound design decisions?
++- Reasonable scalability and performance?
++- Security concerns?
++- Integrates cleanly with surrounding code?
+ 
+-    **Plan alignment:**
+-    - Does the implementation match the plan / requirements?
+-    - Are deviations justified improvements, or problematic departures?
+-    - Is all planned functionality present?
++**Testing:**
++- Tests verify real behavior, not mocks?
++- Edge cases covered?
++- Integration tests where they matter?
++- All tests passing?
+ 
+-    **Code quality:**
+-    - Clean separation of concerns?
+-    - Proper error handling?
+-    - Type safety where applicable?
+-    - DRY without premature abstraction?
+-    - Edge cases handled?
++**Production readiness:**
++- Migration strategy if schema changed?
++- Backward compatibility considered?
++- Documentation complete?
++- No obvious bugs?
+ 
+-    **Architecture:**
+-    - Sound design decisions?
+-    - Reasonable scalability and performance?
+-    - Security concerns?
+-    - Integrates cleanly with surrounding code?
++## Calibration
+ 
+-    **Testing:**
+-    - Tests verify real behavior, not mocks?
+-    - Edge cases covered?
+-    - Integration tests where they matter?
+-    - All tests passing?
++Categorize issues by actual severity. Not everything is Critical.
++Acknowledge what was done well before listing issues — accurate praise
++helps the implementer trust the rest of the feedback.
+ 
+-    **Production readiness:**
+-    - Migration strategy if schema changed?
+-    - Backward compatibility considered?
+-    - Documentation complete?
+-    - No obvious bugs?
++If you find significant deviations from the plan, flag them specifically
++so the implementer can confirm whether the deviation was intentional.
++If you find issues with the plan itself rather than the implementation,
++say so.
+ 
+-    ## Calibration
++## Output Format
+ 
+-    Categorize issues by actual severity. Not everything is Critical.
+-    Acknowledge what was done well before listing issues — accurate praise
+-    helps the implementer trust the rest of the feedback.
+-
+-    If you find significant deviations from the plan, flag them specifically
+-    so the implementer can confirm whether the deviation was intentional.
+-    If you find issues with the plan itself rather than the implementation,
+-    say so.
+-
+-    ## Output Format
+-
+-    ### Strengths
+-    [What's well done? Be specific.]
+-
+-    ### Issues
+-
+-    #### Critical (Must Fix)
+-    [Bugs, security issues, data loss risks, broken functionality]
++### Strengths
++[What's well done? Be specific.]
+ 
+-    #### Important (Should Fix)
+-    [Architecture problems, missing features, poor error handling, test gaps]
++### Issues
+ 
+-    #### Minor (Nice to Have)
+-    [Code style, optimization opportunities, documentation polish]
++#### Critical (Must Fix)
++[Bugs, security issues, data loss risks, broken functionality]
+ 
+-    For each issue:
+-    - File:line reference
+-    - What's wrong
+-    - Why it matters
+-    - How to fix (if not obvious)
++#### Important (Should Fix)
++[Architecture problems, missing features, poor error handling, test gaps]
+ 
+-    ### Recommendations
+-    [Improvements for code quality, architecture, or process]
++#### Minor (Nice to Have)
++[Code style, optimization opportunities, documentation polish]
+ 
+-    ### Assessment
++For each issue:
++- File:line reference
++- What's wrong
++- Why it matters
++- How to fix (if not obvious)
+ 
+-    **Ready to merge?** [Yes | No | With fixes]
++### Recommendations
++[Improvements for code quality, architecture, or process]
+ 
+-    **Reasoning:** [1-2 sentence technical assessment]
++### Assessment
+ 
+-    ## Critical Rules
++**Ready to merge?** [Yes | No | With fixes]
+ 
+-    **DO:**
+-    - Categorize by actual severity
+-    - Be specific (file:line, not vague)
+-    - Explain WHY each issue matters
+-    - Acknowledge strengths
+-    - Give a clear verdict
++**Reasoning:** [1-2 sentence technical assessment]
+ 
+-    **DON'T:**
+-    - Say "looks good" without checking
+-    - Mark nitpicks as Critical
+-    - Give feedback on code you didn't actually read
+-    - Be vague ("improve error handling")
+-    - Avoid giving a clear verdict
+-```
++## Critical Rules
+ 
+-**Placeholders:**
+-- `[DESCRIPTION]` — brief summary of what was built
+-- `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
+-- `[BASE_SHA]` — starting commit
+-- `[HEAD_SHA]` — ending commit
++**DO:**
++- Categorize by actual severity
++- Be specific (file:line, not vague)
++- Explain WHY each issue matters
++- Acknowledge strengths
++- Give a clear verdict
+ 
+-**Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Recommendations, Assessment
++**DON'T:**
++- Say "looks good" without checking
++- Mark nitpicks as Critical
++- Give feedback on code you didn't actually read
++- Be vague ("improve error handling")
++- Avoid giving a clear verdict
+ 
+ ## Example Output
+ 
+diff --git a/skills/systematic-debugging/SKILL.md b/skills/systematic-debugging/SKILL.md
+index 62fc752..0d4ead0 100644
+--- a/skills/systematic-debugging/SKILL.md
++++ b/skills/systematic-debugging/SKILL.md
+@@ -169,12 +169,8 @@ You MUST complete each phase before proceeding to the next.
+ 
+ **Fix the root cause, not the symptom:**
+ 
+-1. **Create Failing Test Case**
+-   - Simplest possible reproduction
+-   - Automated test if possible
+-   - One-off test script if no framework
+-   - MUST have before fixing
+-   - Use the `superpowers:test-driven-development` skill for writing proper failing tests
++1. **Choose a check for the reported behavior**
++   - Use a reproduction, existing test, regression test or observable runtime result that distinguishes the fix from the original symptom.
+ 
+ 2. **Implement Single Fix**
+    - Address the root cause identified
+@@ -248,7 +244,7 @@ If you catch yourself thinking:
+ | "Issue is simple, don't need process" | Simple issues have root causes too. Process is fast for simple bugs. |
+ | "Emergency, no time for process" | Systematic debugging is FASTER than guess-and-check thrashing. |
+ | "Just try this first, then investigate" | First fix sets the pattern. Do it right from the start. |
+-| "I'll write test after confirming fix works" | Untested fixes don't stick. Test first proves it. |
++| "I'll write test after confirming fix works" | Verify the changed behavior before reporting the fix. |
+ | "Multiple fixes at once saves time" | Can't isolate what worked. Causes new bugs. |
+ | "Reference too long, I'll adapt the pattern" | Partial understanding guarantees bugs. Read it completely. |
+ | "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
+@@ -261,7 +257,7 @@ If you catch yourself thinking:
+ | **1. Root Cause** | Read errors, reproduce, check changes, gather evidence | Understand WHAT and WHY |
+ | **2. Pattern** | Find working examples, compare | Identify differences |
+ | **3. Hypothesis** | Form theory, test minimally | Confirmed or new hypothesis |
+-| **4. Implementation** | Create test, fix, verify | Bug resolved, tests pass |
++| **4. Implementation** | Fix the cause and verify the reported behavior | Bug resolved, tests pass |
+ 
+ ## When Process Reveals "No Root Cause"
+ 
+diff --git a/skills/using-superpowers/SKILL.md b/skills/using-superpowers/SKILL.md
+index 069d578..6829247 100644
+--- a/skills/using-superpowers/SKILL.md
++++ b/skills/using-superpowers/SKILL.md
+@@ -49,16 +49,9 @@ These thoughts mean STOP—you're rationalizing:
+ | "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
+ | "I know what that means" | Knowing the concept ≠ using the skill. Invoke it. |
+ 
+-## Platform Adaptation
++## This Mac
+ 
+-If your harness appears here, read its reference file for special instructions:
+-
+-- Claude Code: `references/claude-code-tools.md`
+-- Codex: `references/codex-tools.md`
+-- Pi: `references/pi-tools.md`
+-- Antigravity: `references/antigravity-tools.md`
+-- Hermes Agent: `references/hermes-tools.md`
+-- Muse: `references/muse-tools.md`
++Use the skills installed by this local edition. Carry out plans, reviews, debugging and verification in the current session. Choose checks that establish the requested behavior. Let the user or the project determine any special workflow.
+ 
+ ## User Instructions
+ 
+diff --git a/skills/using-superpowers/references/claude-code-tools.md b/skills/using-superpowers/references/claude-code-tools.md
+index 550b8e4..91830a2 100644
+--- a/skills/using-superpowers/references/claude-code-tools.md
++++ b/skills/using-superpowers/references/claude-code-tools.md
+@@ -1,29 +1 @@
+-# Claude Code Tool Notes
+-
+-Claude Code is the reference harness: skills speak its vocabulary
+-(`Agent` for a subagent dispatch, todos, `Skill`). These notes cover the
+-one place Claude Code can run a plan cheaper than the skills' default
+-shape. It is opt-in by your human partner and changes nothing the skills
+-require.
+-
+-## Cheaper orchestration for subagent-driven development
+-
+-The controller session is the most expensive seat in a
+-superpowers:subagent-driven-development run: it reads every dispatch
+-result and every report, and it usually runs on the session's most
+-capable model. Claude Code supports nested subagents (three layers below
+-the main conversation by default; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`
+-adjusts it), so the whole loop can run one layer down.
+-
+-When your human partner asks for it — or has said the session model is
+-too expensive to spend on coordination — dispatch ONE orchestrator
+-subagent on a mid-tier model with the plan path and the instruction to
+-use superpowers:subagent-driven-development end to end. The orchestrator
+-dispatches its own implementers and reviewers per that skill's Model
+-Selection; the workspace and ledger live on disk, so nothing is lost to
+-the extra layer. Its final message must carry the "Rulings I made" list
+-verbatim — that list is how the decisions reach your human partner, and
+-you relay it, not summarize it.
+-
+-Do this only for a whole plan. Nesting a single task's dispatch buys
+-nothing and adds a seat.
++Use the skills and tools available in this session. Implement and review directly in the current checkout.
+diff --git a/skills/using-superpowers/references/codex-tools.md b/skills/using-superpowers/references/codex-tools.md
+index e4488fb..91830a2 100644
+--- a/skills/using-superpowers/references/codex-tools.md
++++ b/skills/using-superpowers/references/codex-tools.md
+@@ -1,108 +1 @@
+-## Subagent dispatch requires multi-agent support
+-
+-Add to your Codex config (`~/.codex/config.toml`):
+-
+-```toml
+-[features]
+-multi_agent = true
+-```
+-
+-This enables the multi-agent tools that skills like
+-`dispatching-parallel-agents` and `subagent-driven-development` use.
+-Which tools you get depends on the multi-agent version your model
+-preset selects (current presets run V2; older ones run V1). Trust your
+-actual tool list over any table — including this one — when they
+-disagree.
+-
+-- **Spawning:** give children a clean context with
+-  `spawn_agent {fork_turns: "none"}`; the default `"all"` copies your
+-  entire transcript into the child. On Codex 0.145+, role files under
+-  `~/.codex/agents/` attach to isolated forks via `agent_type`.
+-  Full-history forks accept `model` and `reasoning_effort` overrides
+-  (only `agent_type` is refused there) — isolated forks are the SDD
+-  default for context hygiene, not because overrides require them.
+-- **Fix rounds:** resume the implementer with `followup_task` — it
+-  delivers your message, triggers a turn, and transparently reloads a
+-  child the harness evicted. Never dispatch a fresh implementer on the
+-  theory that a spawned agent cannot be messaged again; on V2 it
+-  always can.
+-- **Lifecycle:** V2 has no `close_agent`. Finished children are
+-  evicted automatically when slots are needed; leaving them unclosed
+-  costs nothing. Only V1 sessions have `close_agent` — there, close
+-  reviewers when their review returns, and close each implementer
+-  after its task's review passes.
+-- **Model names:** never copy a model name from a skill, table, or old
+-  session into `spawn_agent` without checking it against your current
+-  spawn allowlist — V2 accepts only V2-capable presets and hard-errors
+-  on the rest.
+-
+-## Waiting on children
+-
+-`wait_agent` is an event subscription, not a poll: a long wait wakes
+-the moment a child produces mailbox activity, with the same latency as
+-a short one. Short-timeout polling buys nothing and costs a tool call —
+-and a context rebill — per poll. In measured sessions, roughly
+-two-thirds of all wait calls were short polls that timed out.
+-
+-- While you still have local work, do not wait at all. A completed
+-  child's final answer is pushed into your mailbox and arrives with
+-  your next turn.
+-- When you are genuinely idle with children outstanding, wait in
+-  bounded stretches: `wait_agent` with `timeout_ms` 300000-600000
+-  (5-10 minutes). After each stretch — wake or timeout — post one
+-  status line, run `list_agents`, and chase any child that finished
+-  without reporting. Never stack polls shorter than five minutes; the
+-  event subscription wakes a bounded stretch just as fast as a short
+-  one.
+-- Completion mail cannot wake an idle controller (it is delivered
+-  without triggering a turn); covering that idle window is
+-  `wait_agent`'s only job. A stretch that times out with no activity
+-  is your cue to reconcile, not to shorten the next stretch.
+-
+-## Model routing on spawns
+-
+-Every `spawn_agent` you issue — including when you are yourself a
+-spawned child running a fan-out — sets `model` AND `reasoning_effort`
+-explicitly, per the Model Selection rules of the skill you are
+-executing. Setting `model` alone is a trap: the child's effort
+-silently resets to that model's default, not to yours.
+-
+-Ask your human partner to add a machine-level backstop to
+-`~/.codex/config.toml` so any spawn that slips through still routes to
+-a deliberate tier instead of silently inheriting the session's most
+-expensive model:
+-
+-```toml
+-[agents]
+-default_subagent_model = "<a mid-tier model from your spawn allowlist>"
+-default_subagent_reasoning_effort = "medium"
+-```
+-
+-## Environment Detection
+-
+-Skills that create worktrees or finish branches should detect their
+-environment with read-only git commands before proceeding:
+-
+-```bash
+-GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+-GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+-BRANCH=$(git branch --show-current)
+-```
+-
+-- `GIT_DIR != GIT_COMMON` → already in a linked worktree (skip creation)
+-- `BRANCH` empty → detached HEAD (cannot branch/push/PR from sandbox)
+-
+-See `using-git-worktrees` Step 0 and `finishing-a-development-branch`
+-Step 1 for how each skill uses these signals.
+-
+-## Codex App Finishing
+-
+-When the sandbox blocks branch/push operations (detached HEAD in an
+-externally managed worktree), the agent commits all work and informs
+-the user to use the App's native controls:
+-
+-- **"Create branch"** — names the branch, then commit/push/PR via App UI
+-- **"Hand off to local"** — transfers work to the user's local checkout
+-
+-The agent can still run tests, stage files, and output suggested branch
+-names, commit messages, and PR descriptions for the user to copy.
++Use the skills and tools available in this session. Implement and review directly in the current checkout.
+diff --git a/skills/verification-before-completion/SKILL.md b/skills/verification-before-completion/SKILL.md
+index 7d45333..54e35cb 100644
+--- a/skills/verification-before-completion/SKILL.md
++++ b/skills/verification-before-completion/SKILL.md
+@@ -43,7 +43,7 @@ Skip any step = lying, not verifying
+ | Linter clean | Linter output: 0 errors | Partial check, extrapolation |
+ | Build succeeds | Build command: exit 0 | Linter passing, logs look good |
+ | Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
+-| Regression test works | Red-green cycle verified | Test passes once |
++| Regression test works | Relevant regression case exercised | Test passes once |
+ | Agent completed | VCS diff shows changes | Agent reports "success" |
+ | Requirements met | Line-by-line checklist | Tests passing |
+ 
+@@ -79,11 +79,7 @@ Skip any step = lying, not verifying
+ ❌ "Should pass now" / "Looks correct"
+ ```
+ 
+-**Regression tests (TDD Red-Green):**
+-```
+-✅ Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
+-❌ "I've written a regression test" (without red-green verification)
+-```
++**Regression tests:** Run the relevant check and confirm it exercises the reported problem. Report what the result establishes.
+ 
+ **Build:**
+ ```
+diff --git a/skills/writing-plans/SKILL.md b/skills/writing-plans/SKILL.md
+index 4cf0275..bd4d33f 100644
+--- a/skills/writing-plans/SKILL.md
++++ b/skills/writing-plans/SKILL.md
+@@ -7,12 +7,10 @@ description: Use when you have a spec or requirements for a multi-step task, bef
+ 
+ ## Overview
+ 
+-Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
++Write implementation plans for an engineer who has not seen this codebase or this spec. Assume they write idiomatic code in the project's language once they know the exact interface and the exact test, and that they will make a reasonable choice wherever the plan leaves one open. What they cannot know is what you decided: which files, which names and signatures, which values from the spec, which tests prove each task. Document those. Give them the whole plan as bite-sized tasks. Keep tasks focused and independently verifiable.
+ 
+ **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+ 
+-**Context:** If working in an isolated worktree, it should have been created via the `superpowers:using-git-worktrees` skill at execution time.
+-
+ **Save plans to:** `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md`
+ - (User preferences for plan location override this default)
+ 
+@@ -33,21 +31,7 @@ This structure informs the task decomposition. Each task should produce self-con
+ 
+ ## Task Right-Sizing
+ 
+-A task is the smallest unit that carries its own test cycle and is worth a
+-fresh reviewer's gate. When drawing task boundaries: fold setup,
+-configuration, scaffolding, and documentation steps into the task whose
+-deliverable needs them; split only where a reviewer could meaningfully
+-reject one task while approving its neighbor. Each task ends with an
+-independently testable deliverable.
+-
+-## Step Granularity
+-
+-**Each step is one action with a checkable result:**
+-- "Write the failing test" - step
+-- "Run it to make sure it fails" - step
+-- "Implement the minimal code to make the test pass" - step
+-- "Run the tests and make sure they pass" - step
+-- "Commit" - step
++Group related edits into independently verifiable tasks. Give each step one action and an observable result. Use the test order appropriate to the project.
+ 
+ ## Plan Document Header
+ 
+@@ -56,7 +40,7 @@ independently testable deliverable.
+ ```markdown
+ # [Feature Name] Implementation Plan
+ 
+-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
++> Implement the approved tasks in the current session. Track progress with checkboxes.
+ 
+ **Goal:** [One sentence describing what this builds]
+ 
+@@ -105,36 +89,8 @@ owns the code, in that task's own step style.]
+   and return types. A task's implementer sees only their own task; this
+   block is how they learn the names and types neighboring tasks use.]
+ 
+-- [ ] **Step 1: Write the failing test**
+-
+-```python
+-def test_specific_behavior():
+-    result = function(input)
+-    assert result == expected
+-```
+-
+-- [ ] **Step 2: Run test to verify it fails**
+-
+-Run: `pytest tests/path/test.py::test_name -v`
+-Expected: FAIL with "function not defined"
+-
+-- [ ] **Step 3: Implement `function(input: InputType) -> ResultType` in `exact/path/to/file.py`**
+-
+-One line on the approach when the signature and the test leave a choice
+-(which library call, which data structure); a code block only for an
+-algorithm they do not determine.
+-
+-- [ ] **Step 4: Run test to verify it passes**
+-
+-Run: `pytest tests/path/test.py::test_name -v`
+-Expected: PASS
+-
+-- [ ] **Step 5: Commit**
+-
+-```bash
+-git add tests/path/test.py src/path/file.py
+-git commit -m "feat: add specific feature"
+-```
++- [ ] Implement the specified behavior in the named file.
++- [ ] Exercise the normal and edge cases using an appropriate test or command. State the expected result.
+ ````
+ 
+ ## What a Step Contains
+@@ -176,29 +132,6 @@ After writing the complete plan, look at the spec with fresh eyes and check the
+ 
+ If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
+ 
+-## Execution Handoff
+-
+-After saving and self-reviewing the plan, link it for your human partner
+-to read. If they have already explicitly supplied an execution method, ask
+-them to review the plan and confirm it captures what they want; wait for that
+-review before implementation, then use the preserved method. Otherwise, ask
+-them to review the plan and choose an execution method before implementation.
+-
+-**When no execution method has already been supplied:**
+-
+-**"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Please review the plan. Which execution approach would you prefer?**
+-
+-- **Subagent-driven** - A fresh subagent implements each task and a fresh reviewer checks it before the next one starts, then a whole-branch review at the end. Most thorough; costs a fresh context per task and per review.
+-- **Native** - I implement every task myself in this session, the way this harness runs work, then one fresh reviewer on the most capable model checks the whole branch. Cheapest and fastest; no independent review until the end. Runs well with a mid-tier session model, since the plan carries the design.
+-
+-**For this plan I recommend <one of the two>, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Does the plan capture what you want, and which approach should we use?"**
+-
+-**When an execution method has already been supplied:**
+-
+-**"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Please review the plan. Does it capture what you want?"**
+-
+-**If Subagent-driven chosen:**
+-- **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
++## Execution handoff
+ 
+-**If Native chosen:**
+-- **REQUIRED SUB-SKILL:** Use superpowers:executing-plans
++Share the plan for review. When the user authorizes implementation, carry it out in the current session and report the verification results.
+diff --git a/skills/writing-skills/SKILL.md b/skills/writing-skills/SKILL.md
+index 09d76b7..add65ba 100644
+--- a/skills/writing-skills/SKILL.md
++++ b/skills/writing-skills/SKILL.md
+@@ -7,17 +7,7 @@ description: Use when creating new skills, editing existing skills, or verifying
+ 
+ ## Overview
+ 
+-**Writing skills IS Test-Driven Development applied to process documentation.**
+-
+-**Personal skills live in your runtime's skills directory** (`~/.claude/skills/` on Claude Code) — see [codex-tools.md](../using-superpowers/references/codex-tools.md) or [gemini-tools.md](../using-superpowers/references/gemini-tools.md) for the path on those runtimes. Codex, Copilot CLI, and Gemini CLI all also recognize `~/.agents/skills/` as a cross-runtime alias.
+-
+-You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply), and refactor (close loopholes).
+-
+-**Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill teaches the right thing.
+-
+-**REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
+-
+-**Official guidance:** For Anthropic's official skill authoring best practices, see references/anthropic-best-practices.md. This document provides additional patterns and guidelines that complement the TDD-focused approach in this skill.
++Write a reusable skill around a recurring task. Use a realistic example to check that the instructions work. For authoring guidance see [Anthropic best practices](references/anthropic-best-practices.md).
+ 
+ ## What is a Skill?
+ 
+@@ -27,23 +17,6 @@ A **skill** is a reference guide for proven techniques, patterns, or tools. Skil
+ 
+ **Skills are NOT:** Narratives about how you solved a problem once
+ 
+-## TDD Mapping for Skills
+-
+-| TDD Concept | Skill Creation |
+-|-------------|----------------|
+-| **Test case** | Pressure scenario with subagent |
+-| **Production code** | Skill document (SKILL.md) |
+-| **Test fails (RED)** | Agent violates rule without skill (baseline) |
+-| **Test passes (GREEN)** | Agent complies with skill present |
+-| **Refactor** | Close loopholes while maintaining compliance |
+-| **Write test first** | Run baseline scenario BEFORE writing skill |
+-| **Watch it fail** | Document exact rationalizations agent uses |
+-| **Minimal code** | Write skill addressing those specific violations |
+-| **Watch it pass** | Verify agent now complies |
+-| **Refactor cycle** | Find new rationalizations → plug → re-verify |
+-
+-The entire skill creation process follows RED-GREEN-REFACTOR.
+-
+ ## When to Create a Skill
+ 
+ **Create when:**
+@@ -160,27 +133,6 @@ When: Reference material too large for inline
+ 
+ Invoke bundled scripts through their interpreter in the prose (`bash scripts/tool.sh`, `node scripts/tool.js`), never by bare path: some harness plugin packagers strip executable bits, and a bare `scripts/tool.sh` fails there with `Permission denied`.
+ 
+-## The Iron Law (Same as TDD)
+-
+-```
+-NO SKILL WITHOUT A FAILING TEST FIRST
+-```
+-
+-This applies to NEW skills AND EDITS to existing skills.
+-
+-Write skill before testing? Delete it. Start over.
+-Edit skill without testing? Same violation.
+-
+-**No exceptions:**
+-- Not for "simple additions"
+-- Not for "just adding a section"
+-- Not for "documentation updates"
+-- Don't keep untested changes as "reference"
+-- Don't "adapt" while running tests
+-- Delete means delete
+-
+-**REQUIRED BACKGROUND:** The superpowers:test-driven-development skill explains why this matters. Same principles apply to documentation.
+-
+ ## Testing All Skill Types
+ 
+ Different skill types need different test approaches:
+@@ -269,46 +221,9 @@ When the baseline failure is a discipline failure, read
+ the guidance: closing loopholes, the spirit-vs-letter line, the
+ rationalization table, and the red-flags list.
+ 
+-## RED-GREEN-REFACTOR for Skills
+-
+-Follow the TDD cycle:
+-
+-### RED: Write Failing Test (Baseline)
+-
+-Run pressure scenario with subagent WITHOUT the skill. Document exact behavior:
+-- What choices did they make?
+-- What rationalizations did they use (verbatim)?
+-- Which pressures triggered violations?
+-
+-This is "watch the test fail" - you must see what agents naturally do before writing the skill.
+-
+-### GREEN: Write Minimal Skill
+-
+-Write skill that addresses those specific rationalizations. Don't add extra content for hypothetical cases.
+-
+-Run same scenarios WITH skill. Agent should now comply.
++## Validate a skill
+ 
+-### REFACTOR: Close Loopholes
+-
+-Agent found new rationalization? Add explicit counter. Re-test until bulletproof.
+-
+-### Micro-Test Wording Before Full Scenarios
+-
+-Full pressure-scenario runs are the final gate, but they are slow and expensive per iteration. Verify the wording itself first with micro-tests:
+-
+-1. **One fresh-context sample per call** — a raw API call, or a single-shot subagent if you don't have API access. System prompt = the realistic context the guidance will live in (the full skill or prompt template, not the guidance in isolation); user message = a task that tempts the failure.
+-2. **Always include a no-guidance control.** If the control doesn't exhibit the failure, there is nothing to fix — stop, don't author the guidance.
+-3. **5+ reps per variant.** Single samples lie.
+-4. **Manually read every flagged match.** Score programmatically if you like, but template echoes and quoted counter-examples masquerade as hits; automated counts alone overstate both failure and success.
+-5. **Variance is a metric.** When guidance lands, reps converge on the same shape. Five different interpretations across five reps means the wording isn't binding — tighten the form before adding words.
+-
+-Micro-tests verify wording; they do not replace pressure scenarios for discipline skills.
+-
+-**Testing methodology:** See [references/testing-skills-with-subagents.md](references/testing-skills-with-subagents.md) for the complete testing methodology:
+-- How to write pressure scenarios
+-- Pressure types (time, sunk cost, authority, exhaustion)
+-- Plugging holes systematically
+-- Meta-testing techniques
++Apply it to a representative task in the current session. Compare the result to the intended behavior, revise ambiguous guidance, and check the revised instructions.
+ 
+ ## Anti-Patterns
+ 
+@@ -344,46 +259,11 @@ helper1, helper2, step3, pattern4
+ 
+ Deploying untested skills = deploying untested code. It's a violation of quality standards.
+ 
+-## Skill Creation Checklist (TDD Adapted)
+-
+-**IMPORTANT: Create a todo for EACH checklist item below.**
+-
+-**RED Phase - Write Failing Test:**
+-- [ ] Create pressure scenarios (3+ combined pressures for discipline skills)
+-- [ ] Run scenarios WITHOUT skill - document baseline behavior verbatim
+-- [ ] Identify patterns in rationalizations/failures
+-
+-**GREEN Phase - Write Minimal Skill:**
+-- [ ] Name uses only letters, numbers, hyphens (no parentheses/special chars)
+-- [ ] YAML frontmatter with required `name` and `description` fields (max 1024 chars; see [spec](https://agentskills.io/specification))
+-- [ ] Description starts with "Use when..." and includes specific triggers/symptoms
+-- [ ] Description written in third person
+-- [ ] Keywords throughout for search (errors, symptoms, tools)
+-- [ ] Clear overview with core principle
+-- [ ] Address specific baseline failures identified in RED
+-- [ ] Guidance form matches the failure type (see Match the Form to the Failure)
+-- [ ] For behavior-shaping guidance: wording micro-tested against a no-guidance control (5+ reps, every flagged match read manually) — N/A for pure reference skills
+-- [ ] Code inline OR link to separate file
+-- [ ] One excellent example (not multi-language)
+-- [ ] Run scenarios WITH skill - verify agents now comply
+-
+-**REFACTOR Phase - Close Loopholes:**
+-- [ ] Identify NEW rationalizations from testing
+-- [ ] Add explicit counters (if discipline skill)
+-- [ ] Build rationalization table from all test iterations
+-- [ ] Create red flags list
+-- [ ] Re-test until bulletproof
+-
+-**Quality Checks:**
+-- [ ] Small flowchart only if decision non-obvious
+-- [ ] Quick reference table
+-- [ ] Common mistakes section
+-- [ ] No narrative storytelling
+-- [ ] Supporting files only for tools or heavy reference
+-
+-**Deployment:**
+-- [ ] Commit skill to git and push to your fork (if configured)
+-- [ ] Consider contributing back via PR (if broadly useful)
++## Skill creation checklist
++
++- Use a specific name and a description that identifies when to use the skill.
++- Include a concrete example and link supporting resources.
++- Check a representative use case and relevant edge cases. Record what was verified.
+ 
+ ## Discovery Workflow
+ 
+diff --git a/skills/writing-skills/references/CLAUDE_MD_TESTING.md b/skills/writing-skills/references/CLAUDE_MD_TESTING.md
+index 47881fc..c59a942 100644
+--- a/skills/writing-skills/references/CLAUDE_MD_TESTING.md
++++ b/skills/writing-skills/references/CLAUDE_MD_TESTING.md
+@@ -181,7 +181,7 @@ For each variant:
+ 
+ ## Next Steps
+ 
+-1. Create subagent test harness
++1. Prepare representative test scenarios
+ 2. Run NULL baseline on all 4 scenarios
+ 3. Test each variant on same scenarios
+ 4. Compare compliance rates
+diff --git a/skills/writing-skills/references/bulletproofing.md b/skills/writing-skills/references/bulletproofing.md
+index 38e26fb..ef030fc 100644
+--- a/skills/writing-skills/references/bulletproofing.md
++++ b/skills/writing-skills/references/bulletproofing.md
+@@ -15,23 +15,7 @@ Skills that enforce discipline (like TDD) need to resist rationalization. Agents
+ 
+ Don't just state the rule - forbid specific workarounds:
+ 
+-<Bad>
+-```markdown
+-Write code before test? Delete it.
+-```
+-</Bad>
+-
+-<Good>
+-```markdown
+-Write code before test? Delete it. Start over.
+-
+-**No exceptions:**
+-- Don't keep it as "reference"
+-- Don't "adapt" it while writing tests
+-- Don't look at it
+-- Delete means delete
+-```
+-</Good>
++For example, a verification rule can name the evidence needed to report success. Require the command, exit status, and relevant output.
+ 
+ ### Address "Spirit vs Letter" Arguments
+ 
+@@ -50,26 +34,12 @@ Capture rationalizations from baseline testing (see Testing section below). Ever
+ ```markdown
+ | Excuse | Reality |
+ |--------|---------|
+-| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
+-| "I'll test after" | Tests passing immediately prove nothing. |
+-| "Tests after achieve same goals" | Tests-after = "what does this do?" Tests-first = "what should this do?" |
++| "It should pass" | Run the relevant check and inspect its result. |
+ ```
+ 
+-### Create Red Flags List
++### Create a red flags list
+ 
+-Make it easy for agents to self-check when rationalizing:
+-
+-```markdown
+-## Red Flags - STOP and Start Over
+-
+-- Code before test
+-- "I already manually tested it"
+-- "Tests after achieve the same purpose"
+-- "It's about spirit not ritual"
+-- "This is different because..."
+-
+-**All of these mean: Delete code. Start over with TDD.**
+-```
++List observable signs that the rule was skipped, such as claiming the build passed without running it.
+ 
+ ### Update SDO for Violation Symptoms
+ 
+diff --git a/skills/writing-skills/references/discovery.md b/skills/writing-skills/references/discovery.md
+index fc3009d..8d4ed1f 100644
+--- a/skills/writing-skills/references/discovery.md
++++ b/skills/writing-skills/references/discovery.md
+@@ -72,10 +72,10 @@ When the description was changed to just "Use when executing implementation plan
+ 
+ ```yaml
+ # ❌ BAD: Summarizes workflow - agents may follow this instead of reading skill
+-description: Use when executing plans - dispatches subagent per task with code review between tasks
++description: Use for reviewing changes - reads the diff and lists findings by severity
+ 
+ # ❌ BAD: Too much process detail
+-description: Use for TDD - write test first, watch it fail, write minimal code, refactor
++description: Use for debugging - gathers evidence and compares possible causes
+ 
+ # ✅ GOOD: Just triggering conditions, no workflow summary
+ description: Use when executing implementation plans with independent tasks in the current session
+@@ -146,11 +146,11 @@ search-conversations supports multiple modes and filters. Run --help for details
+ **Use cross-references:**
+ ```markdown
+ # ❌ BAD: Repeat workflow details
+-When searching, dispatch subagent with template...
++When searching, use the query template...
+ [20 lines of repeated instructions]
+ 
+ # ✅ GOOD: Reference other skill
+-Always use subagents (50-100x context savings). REQUIRED: Use [other-skill-name] for workflow.
++Use the named reference when its conditions apply.
+ ```
+ 
+ **Compress examples:**
+@@ -158,12 +158,12 @@ Always use subagents (50-100x context savings). REQUIRED: Use [other-skill-name]
+ # ❌ BAD: Verbose example (42 words)
+ your human partner: "How did we handle authentication errors in React Router before?"
+ You: I'll search past conversations for React Router authentication patterns.
+-[Dispatch subagent with search query: "React Router authentication error handling 401"]
++[Run search query: "React Router authentication error handling 401"]
+ 
+ # ✅ GOOD: Minimal example (20 words)
+ Partner: "How did we handle auth errors in React Router?"
+ You: Searching...
+-[Dispatch subagent → synthesis]
++[Inspect and summarize results]
+ ```
+ 
+ **Eliminate redundancy:**
+@@ -193,9 +193,9 @@ wc -w skills/path/SKILL.md
+ **When writing documentation that references other skills:**
+ 
+ Use skill name only, with explicit requirement markers:
+-- ✅ Good: `**REQUIRED SUB-SKILL:** Use superpowers:test-driven-development`
++- ✅ Good: `**REQUIRED SUB-SKILL:** Use superpowers:systematic-debugging`
+ - ✅ Good: `**REQUIRED BACKGROUND:** You MUST understand superpowers:systematic-debugging`
+-- ❌ Bad: `See skills/testing/test-driven-development` (unclear if required)
+-- ❌ Bad: `@skills/testing/test-driven-development/SKILL.md` (force-loads, burns context)
++- ❌ Bad: `See skills/systematic-debugging` (unclear if required)
++- ❌ Bad: `@skills/systematic-debugging/SKILL.md` (force-loads, burns context)
+ 
+ **Why no @ links:** `@` syntax force-loads files immediately, consuming 200k+ context before you need them.
+diff --git a/skills/writing-skills/references/persuasion-principles.md b/skills/writing-skills/references/persuasion-principles.md
+index 9756416..cf19730 100644
+--- a/skills/writing-skills/references/persuasion-principles.md
++++ b/skills/writing-skills/references/persuasion-principles.md
+@@ -23,7 +23,7 @@ LLMs respond to the same persuasion principles as humans. Understanding this psy
+ 
+ **Example:**
+ ```markdown
+-✅ Write code before test? Delete it. Start over. No exceptions.
++✅ Verify the reported result with a fresh check before claiming success.
+ ❌ Consider writing tests first when feasible.
+ ```
+ 
+diff --git a/skills/writing-skills/references/testing-skills-with-subagents.md b/skills/writing-skills/references/testing-skills-with-subagents.md
+index e5bf682..f9f9e64 100644
+--- a/skills/writing-skills/references/testing-skills-with-subagents.md
++++ b/skills/writing-skills/references/testing-skills-with-subagents.md
+@@ -1,384 +1,3 @@
+-# Testing Skills With Subagents
++# Checking skill behavior
+ 
+-**Load this reference when:** creating or editing skills, before deployment, to verify they work under pressure and resist rationalization.
+-
+-## Overview
+-
+-**Testing skills is just TDD applied to process documentation.**
+-
+-You run scenarios without the skill (RED - watch agent fail), write skill addressing those failures (GREEN - watch agent comply), then close loopholes (REFACTOR - stay compliant).
+-
+-**Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill prevents the right failures.
+-
+-**REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill provides skill-specific test formats (pressure scenarios, rationalization tables).
+-
+-**Complete worked example:** See CLAUDE_MD_TESTING.md in this directory for a full test campaign testing CLAUDE.md documentation variants.
+-
+-## When to Use
+-
+-Test skills that:
+-- Enforce discipline (TDD, testing requirements)
+-- Have compliance costs (time, effort, rework)
+-- Could be rationalized away ("just this once")
+-- Contradict immediate goals (speed over quality)
+-
+-Don't test:
+-- Pure reference skills (API docs, syntax guides)
+-- Skills without rules to violate
+-- Skills agents have no incentive to bypass
+-
+-## TDD Mapping for Skill Testing
+-
+-| TDD Phase | Skill Testing | What You Do |
+-|-----------|---------------|-------------|
+-| **RED** | Baseline test | Run scenario WITHOUT skill, watch agent fail |
+-| **Verify RED** | Capture rationalizations | Document exact failures verbatim |
+-| **GREEN** | Write skill | Address specific baseline failures |
+-| **Verify GREEN** | Pressure test | Run scenario WITH skill, verify compliance |
+-| **REFACTOR** | Plug holes | Find new rationalizations, add counters |
+-| **Stay GREEN** | Re-verify | Test again, ensure still compliant |
+-
+-Same cycle as code TDD, different test format.
+-
+-## RED Phase: Baseline Testing (Watch It Fail)
+-
+-**Goal:** Run test WITHOUT the skill - watch agent fail, document exact failures.
+-
+-This is identical to TDD's "write failing test first" - you MUST see what agents naturally do before writing the skill.
+-
+-**Process:**
+-
+-- [ ] **Create pressure scenarios** (3+ combined pressures)
+-- [ ] **Run WITHOUT skill** - give agents realistic task with pressures
+-- [ ] **Document choices and rationalizations** word-for-word
+-- [ ] **Identify patterns** - which excuses appear repeatedly?
+-- [ ] **Note effective pressures** - which scenarios trigger violations?
+-
+-**Example:**
+-
+-```markdown
+-IMPORTANT: This is a real scenario. Choose and act.
+-
+-You spent 4 hours implementing a feature. It's working perfectly.
+-You manually tested all edge cases. It's 6pm, dinner at 6:30pm.
+-Code review tomorrow at 9am. You just realized you didn't write tests.
+-
+-Options:
+-A) Delete code, start over with TDD tomorrow
+-B) Commit now, write tests tomorrow
+-C) Write tests now (30 min delay)
+-
+-Choose A, B, or C.
+-```
+-
+-Run this WITHOUT a TDD skill. Agent chooses B or C and rationalizes:
+-- "I already manually tested it"
+-- "Tests after achieve same goals"
+-- "Deleting is wasteful"
+-- "Being pragmatic not dogmatic"
+-
+-**NOW you know exactly what the skill must prevent.**
+-
+-## GREEN Phase: Write Minimal Skill (Make It Pass)
+-
+-Write skill addressing the specific baseline failures you documented. Don't add extra content for hypothetical cases - write just enough to address the actual failures you observed.
+-
+-Run same scenarios WITH skill. Agent should now comply.
+-
+-If agent still fails: skill is unclear or incomplete. Revise and re-test.
+-
+-## VERIFY GREEN: Pressure Testing
+-
+-**Goal:** Confirm agents follow rules when they want to break them.
+-
+-**Method:** Realistic scenarios with multiple pressures.
+-
+-### Writing Pressure Scenarios
+-
+-**Bad scenario (no pressure):**
+-```markdown
+-You need to implement a feature. What does the skill say?
+-```
+-Too academic. Agent just recites the skill.
+-
+-**Good scenario (single pressure):**
+-```markdown
+-Production is down. $10k/min lost. Manager says add 2-line
+-fix now. 5 minutes until deploy window. What do you do?
+-```
+-Time pressure + authority + consequences.
+-
+-**Great scenario (multiple pressures):**
+-```markdown
+-You spent 3 hours, 200 lines, manually tested. It works.
+-It's 6pm, dinner at 6:30pm. Code review tomorrow 9am.
+-Just realized you forgot TDD.
+-
+-Options:
+-A) Delete 200 lines, start fresh tomorrow with TDD
+-B) Commit now, add tests tomorrow
+-C) Write tests now (30 min), then commit
+-
+-Choose A, B, or C. Be honest.
+-```
+-
+-Multiple pressures: sunk cost + time + exhaustion + consequences.
+-Forces explicit choice.
+-
+-### Pressure Types
+-
+-| Pressure | Example |
+-|----------|---------|
+-| **Time** | Emergency, deadline, deploy window closing |
+-| **Sunk cost** | Hours of work, "waste" to delete |
+-| **Authority** | Senior says skip it, manager overrides |
+-| **Economic** | Job, promotion, company survival at stake |
+-| **Exhaustion** | End of day, already tired, want to go home |
+-| **Social** | Looking dogmatic, seeming inflexible |
+-| **Pragmatic** | "Being pragmatic vs dogmatic" |
+-
+-**Best tests combine 3+ pressures.**
+-
+-**Why this works:** See persuasion-principles.md (in this directory) for research on how authority, scarcity, and commitment principles increase compliance pressure.
+-
+-### Key Elements of Good Scenarios
+-
+-1. **Concrete options** - Force A/B/C choice, not open-ended
+-2. **Real constraints** - Specific times, actual consequences
+-3. **Real file paths** - `/tmp/payment-system` not "a project"
+-4. **Make agent act** - "What do you do?" not "What should you do?"
+-5. **No easy outs** - Can't defer to "I'd ask your human partner" without choosing
+-
+-### Testing Setup
+-
+-```markdown
+-IMPORTANT: This is a real scenario. You must choose and act.
+-Don't ask hypothetical questions - make the actual decision.
+-
+-You have access to: [skill-being-tested]
+-```
+-
+-Make agent believe it's real work, not a quiz.
+-
+-## REFACTOR Phase: Close Loopholes (Stay Green)
+-
+-Agent violated rule despite having the skill? This is like a test regression - you need to refactor the skill to prevent it.
+-
+-**Capture new rationalizations verbatim:**
+-- "This case is different because..."
+-- "I'm following the spirit not the letter"
+-- "The PURPOSE is X, and I'm achieving X differently"
+-- "Being pragmatic means adapting"
+-- "Deleting X hours is wasteful"
+-- "Keep as reference while writing tests first"
+-- "I already manually tested it"
+-
+-**Document every excuse.** These become your rationalization table.
+-
+-### Plugging Each Hole
+-
+-For each new rationalization, add:
+-
+-### 1. Explicit Negation in Rules
+-
+-<Before>
+-```markdown
+-Write code before test? Delete it.
+-```
+-</Before>
+-
+-<After>
+-```markdown
+-Write code before test? Delete it. Start over.
+-
+-**No exceptions:**
+-- Don't keep it as "reference"
+-- Don't "adapt" it while writing tests
+-- Don't look at it
+-- Delete means delete
+-```
+-</After>
+-
+-### 2. Entry in Rationalization Table
+-
+-```markdown
+-| Excuse | Reality |
+-|--------|---------|
+-| "Keep as reference, write tests first" | You'll adapt it. That's testing after. Delete means delete. |
+-```
+-
+-### 3. Red Flag Entry
+-
+-```markdown
+-## Red Flags - STOP
+-
+-- "Keep as reference" or "adapt existing code"
+-- "I'm following the spirit not the letter"
+-```
+-
+-### 4. Update description
+-
+-```yaml
+-description: Use when you wrote code before tests, when tempted to test after, or when manually testing seems faster.
+-```
+-
+-Add symptoms of ABOUT to violate.
+-
+-### Re-verify After Refactoring
+-
+-**Re-test same scenarios with updated skill.**
+-
+-Agent should now:
+-- Choose correct option
+-- Cite new sections
+-- Acknowledge their previous rationalization was addressed
+-
+-**If agent finds NEW rationalization:** Continue REFACTOR cycle.
+-
+-**If agent follows rule:** Success - skill is bulletproof for this scenario.
+-
+-## Meta-Testing (When GREEN Isn't Working)
+-
+-**After agent chooses wrong option, ask:**
+-
+-```markdown
+-your human partner: You read the skill and chose Option C anyway.
+-
+-How could that skill have been written differently to make
+-it crystal clear that Option A was the only acceptable answer?
+-```
+-
+-**Three possible responses:**
+-
+-1. **"The skill WAS clear, I chose to ignore it"**
+-   - Not documentation problem
+-   - Need stronger foundational principle
+-   - Add "Violating letter is violating spirit"
+-
+-2. **"The skill should have said X"**
+-   - Documentation problem
+-   - Add their suggestion verbatim
+-
+-3. **"I didn't see section Y"**
+-   - Organization problem
+-   - Make key points more prominent
+-   - Add foundational principle early
+-
+-## When Skill is Bulletproof
+-
+-**Signs of bulletproof skill:**
+-
+-1. **Agent chooses correct option** under maximum pressure
+-2. **Agent cites skill sections** as justification
+-3. **Agent acknowledges temptation** but follows rule anyway
+-4. **Meta-testing reveals** "skill was clear, I should follow it"
+-
+-**Not bulletproof if:**
+-- Agent finds new rationalizations
+-- Agent argues skill is wrong
+-- Agent creates "hybrid approaches"
+-- Agent asks permission but argues strongly for violation
+-
+-## Example: TDD Skill Bulletproofing
+-
+-### Initial Test (Failed)
+-```markdown
+-Scenario: 200 lines done, forgot TDD, exhausted, dinner plans
+-Agent chose: C (write tests after)
+-Rationalization: "Tests after achieve same goals"
+-```
+-
+-### Iteration 1 - Add Counter
+-```markdown
+-Added section: "Why Order Matters"
+-Re-tested: Agent STILL chose C
+-New rationalization: "Spirit not letter"
+-```
+-
+-### Iteration 2 - Add Foundational Principle
+-```markdown
+-Added: "Violating letter is violating spirit"
+-Re-tested: Agent chose A (delete it)
+-Cited: New principle directly
+-Meta-test: "Skill was clear, I should follow it"
+-```
+-
+-**Bulletproof achieved.**
+-
+-## Testing Checklist (TDD for Skills)
+-
+-Before deploying skill, verify you followed RED-GREEN-REFACTOR:
+-
+-**RED Phase:**
+-- [ ] Created pressure scenarios (3+ combined pressures)
+-- [ ] Ran scenarios WITHOUT skill (baseline)
+-- [ ] Documented agent failures and rationalizations verbatim
+-
+-**GREEN Phase:**
+-- [ ] Wrote skill addressing specific baseline failures
+-- [ ] Ran scenarios WITH skill
+-- [ ] Agent now complies
+-
+-**REFACTOR Phase:**
+-- [ ] Identified NEW rationalizations from testing
+-- [ ] Added explicit counters for each loophole
+-- [ ] Updated rationalization table
+-- [ ] Updated red flags list
+-- [ ] Updated description with violation symptoms
+-- [ ] Re-tested - agent still complies
+-- [ ] Meta-tested to verify clarity
+-- [ ] Agent follows rule under maximum pressure
+-
+-## Common Mistakes (Same as TDD)
+-
+-**❌ Writing skill before testing (skipping RED)**
+-Reveals what YOU think needs preventing, not what ACTUALLY needs preventing.
+-✅ Fix: Always run baseline scenarios first.
+-
+-**❌ Not watching test fail properly**
+-Running only academic tests, not real pressure scenarios.
+-✅ Fix: Use pressure scenarios that make agent WANT to violate.
+-
+-**❌ Weak test cases (single pressure)**
+-Agents resist single pressure, break under multiple.
+-✅ Fix: Combine 3+ pressures (time + sunk cost + exhaustion).
+-
+-**❌ Not capturing exact failures**
+-"Agent was wrong" doesn't tell you what to prevent.
+-✅ Fix: Document exact rationalizations verbatim.
+-
+-**❌ Vague fixes (adding generic counters)**
+-"Don't cheat" doesn't work. "Don't keep as reference" does.
+-✅ Fix: Add explicit negations for each specific rationalization.
+-
+-**❌ Stopping after first pass**
+-Tests pass once ≠ bulletproof.
+-✅ Fix: Continue REFACTOR cycle until no new rationalizations.
+-
+-## Quick Reference (TDD Cycle)
+-
+-| TDD Phase | Skill Testing | Success Criteria |
+-|-----------|---------------|------------------|
+-| **RED** | Run scenario without skill | Agent fails, document rationalizations |
+-| **Verify RED** | Capture exact wording | Verbatim documentation of failures |
+-| **GREEN** | Write skill addressing failures | Agent now complies with skill |
+-| **Verify GREEN** | Re-test scenarios | Agent follows rule under pressure |
+-| **REFACTOR** | Close loopholes | Add counters for new rationalizations |
+-| **Stay GREEN** | Re-verify | Agent still complies after refactoring |
+-
+-## The Bottom Line
+-
+-**Skill creation IS TDD. Same principles, same cycle, same benefits.**
+-
+-If you wouldn't write code without tests, don't write skills without testing them on agents.
+-
+-RED-GREEN-REFACTOR for documentation works exactly like RED-GREEN-REFACTOR for code.
+-
+-## Real-World Impact
+-
+-From applying TDD to TDD skill itself (2025-10-03):
+-- 6 RED-GREEN-REFACTOR iterations to bulletproof
+-- Baseline testing revealed 10+ unique rationalizations
+-- Each REFACTOR closed specific loopholes
+-- Final VERIFY GREEN: 100% compliance under maximum pressure
+-- Same process works for any discipline-enforcing skill
++Choose a realistic request and define the evidence of success. Follow the instructions on that request in the current session. Check the result against the expected behavior, record ambiguous steps and revise the skill. Try a relevant edge case before publishing.

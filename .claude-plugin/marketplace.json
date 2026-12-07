@@ -1,20 +1,17 @@
 {
-  "name": "superpowers-dev",
-  "description": "Development marketplace for Superpowers core skills library",
+  "name": "superpowers-local",
+  "metadata": {
+    "description": "Local Superpowers skills for this Mac."
+  },
   "owner": {
-    "name": "Jesse Vincent",
-    "email": "jesse@fsck.com"
+    "name": "Local user"
   },
   "plugins": [
     {
       "name": "superpowers",
-      "description": "Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques",
-      "version": "7.0.2",
-      "source": "./",
-      "author": {
-        "name": "Jesse Vincent",
-        "email": "jesse@fsck.com"
-      }
+      "source": "./plugins/claude/superpowers",
+      "version": "7.0.2-local.2",
+      "description": "Brainstorming, planning, debugging, code review and verification in the current session."
     }
   ]
 }
